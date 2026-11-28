@@ -131,26 +131,29 @@ export async function generateWordDocument(
   text: string,
   title: string,
   template: TypographyTemplate,
-  options: RichOptions = { math: true, chem: true }
+  options: RichOptions = { math: true, chem: true },
+  showTitle = true
 ): Promise<Blob> {
   const lines = splitLogicalLines(text);
   const blocks: (Paragraph | Table)[] = [];
 
-  // 居中标题
-  blocks.push(
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 240, after: 240 },
-      children: [
-        new TextRun({
-          text: title,
-          bold: true,
-          size: (template.fontSize + 4) * 2,
-          font: template.font,
-        }),
-      ],
-    })
-  );
+  // 居中标题：可在「设置 → 排版标准」里关掉，关掉后正文直接从第一行开始
+  if (showTitle) {
+    blocks.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 240, after: 240 },
+        children: [
+          new TextRun({
+            text: title,
+            bold: true,
+            size: (template.fontSize + 4) * 2,
+            font: template.font,
+          }),
+        ],
+      })
+    );
+  }
 
   const baseSize = template.fontSize * 2;
 

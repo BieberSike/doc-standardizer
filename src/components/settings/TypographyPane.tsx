@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { RotateCcw, ScanSearch, Save } from "lucide-react";
 import { TypographyTemplate } from "../../types";
 import { FONT_DISPLAY_NAMES, STANDARD_FONTS } from "../../constants";
-import { runCanvasFontScan, scanLocalFonts } from "../../lib/fonts";
+import { resolveDocFontStack, runCanvasFontScan, scanLocalFonts } from "../../lib/fonts";
 
 export interface TypographyPaneProps {
   activeTemplate: TypographyTemplate;
@@ -12,12 +12,14 @@ export interface TypographyPaneProps {
   customParagraphBefore: number;
   customParagraphAfter: number;
   customMargins: number;
+  showDocTitle: boolean;
   onCustomFontChange: (v: string) => void;
   onCustomFontSizeChange: (v: number) => void;
   onCustomLineSpacingChange: (v: number) => void;
   onCustomParagraphBeforeChange: (v: number) => void;
   onCustomParagraphAfterChange: (v: number) => void;
   onCustomMarginsChange: (v: number) => void;
+  onShowDocTitleChange: (v: boolean) => void;
   onSaveTemplate: (e: FormEvent) => void;
   onResetTemplates: () => void;
   setStatus: (msg: string) => void;
@@ -33,12 +35,14 @@ export function TypographyPane(props: TypographyPaneProps) {
     customParagraphBefore,
     customParagraphAfter,
     customMargins,
+    showDocTitle,
     onCustomFontChange,
     onCustomFontSizeChange,
     onCustomLineSpacingChange,
     onCustomParagraphBeforeChange,
     onCustomParagraphAfterChange,
     onCustomMarginsChange,
+    onShowDocTitleChange,
     onSaveTemplate,
     onResetTemplates,
     setStatus,
@@ -54,7 +58,7 @@ export function TypographyPane(props: TypographyPaneProps) {
 
   const handleScan = async () => {
     setIsFontScanning(true);
-    setStatus("正在扫描系统已安装的字体...");
+    setStatus("正在扫描本机字体…");
     const result = await scanLocalFonts();
     setDetectedFonts(result.fonts);
     setStatus(result.message);
@@ -68,7 +72,7 @@ export function TypographyPane(props: TypographyPaneProps) {
     <div className="flex flex-col gap-5">
       <header className="pane-head">
         <h2>排版标准</h2>
-        <p>决定导出 Word 的字号、行距与页边距。改动即时生效，并自动保存在本机。</p>
+        <p>决定导出 Word 的字体、字号、行距与页边距。改动即时生效，并保存在本机。</p>
       </header>
 
       {/* 当前模板 */}
@@ -78,7 +82,7 @@ export function TypographyPane(props: TypographyPaneProps) {
           <div className="set-row">
             <div className="set-row-main">
               <div className="set-row-title">{activeTemplate.name}</div>
-              <div className="set-row-desc">在「快速排版工作区」的模板卡片中切换，下面的参数会紧随所选模板</div>
+              <div className="set-row-desc">在「快速排版」的模板卡片里切换，下面的参数跟随所选模板</div>
             </div>
             <div className="set-row-ctl">
               <span className={activeTemplate.isBuiltIn ? "chip chip-neutral" : "chip chip-accent"}>
@@ -90,7 +94,7 @@ export function TypographyPane(props: TypographyPaneProps) {
           <div className="set-row">
             <div className="set-row-main">
               <div className="set-row-title">打印效果预览</div>
-              <div className="set-row-desc">按当前字体、字号与行距实时渲染，仅示意版面密度</div>
+              <div className="set-row-desc">按当前字体、字号与行距渲染，仅示意版面密度</div>
             </div>
           </div>
 
@@ -98,13 +102,13 @@ export function TypographyPane(props: TypographyPaneProps) {
             <div
               className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-[var(--text-2)]"
               style={{
-                fontFamily: customFont,
+                fontFamily: resolveDocFontStack(customFont),
                 fontSize: `${customFontSize}pt`,
                 lineHeight: customLineSpacing,
               }}
             >
               <div style={{ marginBottom: customParagraphAfter }}>
-                示例：本工具会把 AI 输出的长文重排为适合打印的紧凑版式，减少无效空白。
+                示例：把 AI 输出的长文重排成适合打印的紧凑版式，减少无效空白。
               </div>
               <div style={{ marginTop: customParagraphBefore }}>
                 公式预览：a² + b² = c²（c = √(a² + b²)）
@@ -121,7 +125,7 @@ export function TypographyPane(props: TypographyPaneProps) {
           <div className="set-row">
             <div className="set-row-main">
               <div className="set-row-title">正文字体</div>
-              <div className="set-row-desc">导出 Word 与页面预览共用同一字体，目标电脑未安装时会回退为宋体</div>
+              <div className="set-row-desc">导出 Word 与预览使用同一字体；本机未安装时按同类回退（衬线→宋体，无衬线→苹方/雅黑）</div>
             </div>
             <div className="set-row-ctl">
               <select
@@ -133,7 +137,7 @@ export function TypographyPane(props: TypographyPaneProps) {
                     onCustomFontChange(e.target.value);
                   }
                 }}
-                className="field w-[230px]"
+                className="field font-select w-[230px]"
               >
                 {detectedFonts.length > 0 && (
                   <optgroup label={`本机已检测到的字体（${detectedFonts.length} 种）`}>
@@ -144,7 +148,7 @@ export function TypographyPane(props: TypographyPaneProps) {
                     ))}
                   </optgroup>
                 )}
-                <optgroup label="其它标准字体">
+                <optgroup label="其他标准字体">
                   {STANDARD_FONTS.filter((f) => !detectedFonts.includes(f)).map((f) => (
                     <option key={f} value={f}>
                       {FONT_DISPLAY_NAMES[f] || f}
@@ -152,7 +156,7 @@ export function TypographyPane(props: TypographyPaneProps) {
                   ))}
                 </optgroup>
                 <optgroup label="高级自定义">
-                  <option value="manual">手动指定本机安装的其他字体...</option>
+                  <option value="manual">手动填写其他已安装字体…</option>
                 </optgroup>
               </select>
               <button
@@ -171,7 +175,7 @@ export function TypographyPane(props: TypographyPaneProps) {
             <div className="set-row">
               <div className="set-row-main">
                 <div className="set-row-title">手动输入字体名称</div>
-                <div className="set-row-desc">例如 华文行楷、微软雅黑；填写本机真实安装的名称才生效</div>
+                <div className="set-row-desc">填本机已安装的字体名，如 华文行楷、微软雅黑</div>
               </div>
               <div className="set-row-ctl">
                 <input
@@ -179,7 +183,7 @@ export function TypographyPane(props: TypographyPaneProps) {
                   value={customFont}
                   onChange={(e) => onCustomFontChange(e.target.value)}
                   placeholder="字体名称"
-                  className="field w-[230px]"
+                  className="field font-select w-[230px]"
                 />
                 <button
                   type="button"
@@ -258,6 +262,31 @@ export function TypographyPane(props: TypographyPaneProps) {
               </label>
             </div>
           </div>
+
+          <div className="set-row">
+            <div className="set-row-main">
+              <div className="set-row-title">正文主标题</div>
+              <div className="set-row-desc">
+                在 Word 正文前加一行居中的文件名标题；关掉后整篇不出现标题，文件名照旧
+              </div>
+            </div>
+            <div className="set-row-ctl">
+              <span className={showDocTitle ? "chip chip-success" : "chip chip-neutral"}>
+                {showDocTitle ? "生成" : "不生成"}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showDocTitle}
+                aria-label="在正文首行生成主标题"
+                onClick={() => onShowDocTitleChange(!showDocTitle)}
+                data-on={showDocTitle}
+                className="set-switch"
+              >
+                <span className="set-switch-thumb" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -267,8 +296,8 @@ export function TypographyPane(props: TypographyPaneProps) {
         <div className="set-card">
           <form onSubmit={onSaveTemplate} className="set-row">
             <div className="set-row-main">
-              <div className="set-row-title">另存为我的专属模板</div>
-              <div className="set-row-desc">把上面调整好的参数固化为独立模板，可在快速排版工作区选用</div>
+              <div className="set-row-title">保存为自定义模板</div>
+              <div className="set-row-desc">把上面的参数存成独立模板，之后可在「快速排版」中选用</div>
             </div>
             <div className="set-row-ctl">
               <button type="submit" className="btn btn-accent">
@@ -280,8 +309,8 @@ export function TypographyPane(props: TypographyPaneProps) {
 
           <div className="set-row">
             <div className="set-row-main">
-              <div className="set-row-title">恢复出厂模板</div>
-              <div className="set-row-desc">删除全部自定义模板并回到三套内置模板，此操作不可撤销</div>
+              <div className="set-row-title">恢复内置模板</div>
+              <div className="set-row-desc">删除全部自定义模板，回到三套内置模板，不可撤销</div>
             </div>
             <div className="set-row-ctl">
               <button type="button" onClick={onResetTemplates} className="btn btn-danger-subtle">

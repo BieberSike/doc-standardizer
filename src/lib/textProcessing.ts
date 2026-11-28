@@ -1,4 +1,5 @@
 import { ProcessingConfig } from "../types";
+import { WHITESPACE_SEPARATOR } from "../constants";
 import { normalizeMathMarkers } from "./richText";
 import { compressWhitespace } from "./whitespace";
 import { restructureQuestionNumbers } from "./questionNumbering";
@@ -131,12 +132,17 @@ export function processTextOffline(
     lines = cleaned;
   }
 
-  // 7. 自动识别标题：取第一个像标题的普通段落（跳过题目行、表格、公式与列表）
-  let detectedTitle = "标准化排版作业";
+  // 7. 自动识别标题：取第一个像标题的普通段落（跳过题目行、表格、公式、列表与分隔标号）
+  //    这一行被提成标题后（文件名 + 文档首行），正文里就不该再出现一遍，否则同一句话会印两次。
+  let detectedTitle = "未命名文档";
+  let titleLineIdx = -1;
   if (configs.autoIdentifyTitle) {
-    for (const line of lines) {
-      const trimmed = line.trim();
+    for (let idx = 0; idx < lines.length; idx++) {
+      const trimmed = lines[idx].trim();
       if (!trimmed || QUESTION_MARK_PREFIX.test(trimmed)) continue;
+      // 空白压缩生成的「──── ◆ ────」不是标题；纯符号行一律跳过
+      if (trimmed === WHITESPACE_SEPARATOR) continue;
+      if (!/[\p{L}\p{N}]/u.test(trimmed)) continue;
       if (trimmed.startsWith("|") || trimmed.startsWith("```") || trimmed.startsWith("$$")) continue;
       if (/^[-*+]\s/.test(trimmed)) continue;
 
@@ -146,8 +152,19 @@ export function processTextOffline(
         .trim();
       if (candidate.length > 3 && candidate.length < 30) {
         detectedTitle = candidate;
+        titleLineIdx = idx;
         break;
       }
+    }
+  }
+
+  // 只在「后面还有正文」时才移除标题行：整篇只有一行标题时，正文留空无法导出
+  if (titleLineIdx >= 0) {
+    const rest = lines.slice(titleLineIdx + 1);
+    if (rest.some((l) => l.trim() !== "")) {
+      let start = 0;
+      while (start < rest.length && rest[start].trim() === "") start++;
+      lines = rest.slice(start);
     }
   }
 

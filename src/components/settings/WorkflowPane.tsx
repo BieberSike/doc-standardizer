@@ -19,7 +19,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
       <header className="pane-head">
         <h2>处理工作流</h2>
         <p>
-          决定粘贴内容进入流水线后哪些步骤执行、哪些跳过。改动立即作用于快速排版与批量排版，并与工作区里的快捷开关保持同步。
+          决定粘贴的内容依次经过哪些步骤。改动对快速排版和批量排版同时生效，与快速排版页的开关保持同步。
         </p>
       </header>
 
@@ -66,7 +66,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
           <div className="set-row">
             <div className="set-row-main">
               <div className="set-row-title">批量操作</div>
-              <div className="set-row-desc">一次性开启或跳过全部步骤，适合对照原稿做 A/B 比较</div>
+              <div className="set-row-desc">一次开启或跳过全部步骤，方便和原文对照</div>
             </div>
             <div className="set-row-ctl">
               <button type="button" onClick={() => onSetAll(true)} className="btn btn-sm btn-neutral">
@@ -93,7 +93,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
             </summary>
             <div className={`set-details-body grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 ${PROSE}`}>
               <div>
-                <p className={PROSE_HEAD}>① 识别依据（三条证据）</p>
+                <p className={PROSE_HEAD}>① 识别依据</p>
                 <p>· <strong>序号字符集</strong>：中文数字（一、二、三）通常只做大题；阿拉伯数字（1. 2.）做小题；（1）（2）做小问</p>
                 <p>· <strong>递增序列</strong>：上一个大题序号 +1 才算大题，序号断裂就不升级（防止选项被当标题）</p>
                 <p>· <strong>题干关键词</strong>：选择题/填空/解答/计算/证明/阅读/作文… 出现即认作大题，兼容分卷后重新从“一、”开始</p>
@@ -101,7 +101,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
               </div>
 
               <div>
-                <p className={PROSE_HEAD}>② 符号体系（重量递减）</p>
+                <p className={PROSE_HEAD}>② 符号体系（由重到轻）</p>
                 <p>· <strong>■ 大题</strong>　一、选择题（每题3分）</p>
                 <p>· <strong>◆ 小题</strong>　1. 下列各题…</p>
                 <p>· <strong>▸ 小问</strong>　（1）求…</p>
@@ -114,7 +114,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
               <div>
                 <p className={PROSE_HEAD}>③ 视觉层级（Word 中的具体样式）</p>
                 <p>· 大题：字号 +1pt、加粗、段前 10pt，像章节标题</p>
-                <p>· 小题：加粗、段前 6pt，视线一眼能跳题</p>
+                <p>· 小题：加粗、段前 6pt，一眼能分到小题</p>
                 <p>· 小问：不加粗、左缩进 0.25 英寸，明显从属于小题</p>
                 <p>· 选项：左缩进 0.33 英寸、常规字重，形成“题目—选项”的主次对比</p>
                 <p>· 关闭「题目层级识别与符号化」即可恢复原样</p>
@@ -135,9 +135,9 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
             <div className={`set-details-body grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 ${PROSE}`}>
               <div>
                 <p className={PROSE_HEAD}>① 触发方式</p>
-                <p>· 独立开关「空白压缩与分隔标号替换」，与其它开关互不影响，默认开启</p>
+                <p>· 独立开关「空白压缩与分隔标号替换」，与其他开关互不影响，默认开启</p>
                 <p>· 关闭后：原文空白一个字符都不动，方便对照原稿</p>
-                <p>· 只作用在“白版”上：不新增、不删除任何可见文字，仅压缩间隔</p>
+                <p>· 只动间隔、不动文字：不新增、不删除任何可见字符</p>
                 <p>· 实时预览与导出的 Word 走同一套规则，所见即所得</p>
               </div>
 
@@ -154,7 +154,7 @@ export function WorkflowPane({ configs, onToggle, onSetAll }: WorkflowPaneProps)
                 <p className={PROSE_HEAD}>③ 压缩 / 分隔标号的取舍</p>
                 <p>· 连续空行 <strong>≥3 个</strong>：视作“分隔作用的大段空白”→ 换成一行 {WHITESPACE_SEPARATOR}</p>
                 <p>· 连续 1~2 个空行：属于正常段落间隔，保留，不插图符（避免整篇花掉）</p>
-                <p>· 分隔标号在 Word 中居中、灰色、略小，比 3 行空白省版面又比直接删掉更醒目</p>
+                <p>· 分隔标号在 Word 中居中、灰色、略小，比 3 行空白省版面，也比直接删掉醒目</p>
                 <p>· 保护区域：$$ 公式块（可跨行）与 ``` 代码围栏内部完全不压缩，避免破坏公式语法</p>
                 <p>· 与「压缩冗余连续空行」同开时：剩余的 1~2 个空行会再被收紧为 1 个</p>
                 <p>· 已知取舍：靠空格对齐的“伪表格”（名称　数量　单价）会被压平，需要保留列对齐时请关掉本开关</p>

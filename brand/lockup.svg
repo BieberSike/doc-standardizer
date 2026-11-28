@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 64" width="132" height="64" role="img" aria-label="版心 BANXIN">
+  <title>版心 BANXIN — 横式组合</title>
+  <!--
+    用法说明：这是版式参考文件，中文与拉丁字标均为活文字（未转曲），
+    依赖下面 font-family 中列出的字体；用于印刷或外部投放前请先在
+    Illustrator / Inkscape 里执行「文字转曲」。纯几何的图形部分见 mark.svg。
+    深色背景请用 lockup-reverse.svg。
+  -->
+  <g>
+    <rect x="4" y="12" width="40" height="40" rx="4.8" fill="#F1EFE8" stroke="#1B4D8F" stroke-width="2.9"/>
+    <rect x="11" y="19" width="26" height="26" rx="2.1" fill="#C0392B"/>
+  </g>
+  <text
+    x="56"
+    y="37"
+    font-family="'Source Han Sans SC','Noto Sans SC','PingFang SC','HarmonyOS Sans SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif"
+    font-size="27"
+    font-weight="600"
+    letter-spacing="2.4"
+    fill="#1A1A1A"
+  >版心</text>
+  <text
+    x="57.5"
+    y="52"
+    font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
+    font-size="8.4"
+    font-weight="500"
+    letter-spacing="3.6"
+    fill="#1B4D8F"
+  >BANXIN</text>
+</svg>

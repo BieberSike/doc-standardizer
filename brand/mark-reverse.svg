@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="版心（深底版）">
+  <title>版心 BANXIN — 深底版</title>
+  <!-- 深色背景上用纸白描边代替靛蓝，避免靛蓝沉进背景 -->
+  <rect x="2.6" y="2.6" width="26.8" height="26.8" rx="3.4" fill="none" stroke="#F1EFE8" stroke-width="2.2"/>
+  <rect x="8.4" y="8.4" width="15.2" height="15.2" rx="1.6" fill="#C0392B"/>
+</svg>

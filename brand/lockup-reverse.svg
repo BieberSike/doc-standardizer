@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 64" width="132" height="64" role="img" aria-label="版心 BANXIN">
+  <title>版心 BANXIN — 横式组合（深底版）</title>
+  <!-- 深底版：纸边与中文改纸白，拉丁改浅靛；版心块仍为朱红。 -->
+  <g>
+    <rect x="4" y="12" width="40" height="40" rx="4.8" fill="none" stroke="#F1EFE8" stroke-width="2.9"/>
+    <rect x="11" y="19" width="26" height="26" rx="2.1" fill="#C0392B"/>
+  </g>
+  <text
+    x="56"
+    y="37"
+    font-family="'Source Han Sans SC','Noto Sans SC','PingFang SC','HarmonyOS Sans SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif"
+    font-size="27"
+    font-weight="600"
+    letter-spacing="2.4"
+    fill="#F1EFE8"
+  >版心</text>
+  <text
+    x="57.5"
+    y="52"
+    font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif"
+    font-size="8.4"
+    font-weight="500"
+    letter-spacing="3.6"
+    fill="#8FB4DE"
+  >BANXIN</text>
+</svg>

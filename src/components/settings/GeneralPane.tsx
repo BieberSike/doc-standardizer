@@ -19,7 +19,7 @@ export function GeneralPane({
     <div className="flex flex-col gap-5">
       <header className="pane-head">
         <h2>通用</h2>
-        <p>界面外观与保存在本机的数据。所有设置只存在当前浏览器，不会上传。</p>
+        <p>界面外观与保存在本机的数据。设置只保存在当前浏览器，不会上传。</p>
       </header>
 
       <section className="set-group">
@@ -29,7 +29,7 @@ export function GeneralPane({
             <div className="set-row-main">
               <div className="set-row-title">主题模式</div>
               <div className="set-row-desc">
-                浅色适合打印预览，深色适合夜间；跟随系统会随 Windows 主题自动切换
+                浅色适合打印预览，深色适合夜间；跟随系统会随系统主题自动切换
               </div>
             </div>
             <div className="set-row-ctl">

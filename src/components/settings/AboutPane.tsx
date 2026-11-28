@@ -1,10 +1,12 @@
 import { ShieldCheck } from "lucide-react";
+import { BrandMark } from "../BrandMark";
 
-/** 「关于」分类：版本与运行信息 */
+/** 「关于」分类：品牌、版本与运行信息 */
 export function AboutPane() {
   const rows = [
-    { k: "应用名称", v: "文档压缩标准化与打印排版工具" },
-    { k: "版本", v: "2.0.0" },
+    { k: "应用名称", v: "版心 · 文档排版" },
+    { k: "版本", v: "2.1.0" },
+    { k: "构建", v: __BUILD_STAMP__ },
     { k: "运行方式", v: "纯本地离线 · 单文件 HTML" },
     { k: "数据流向", v: "不上传、不联网、无后台服务" },
     { k: "技术栈", v: "React + Vite + docx（OMML 原生公式）" },
@@ -13,8 +15,8 @@ export function AboutPane() {
   const abilities = [
     "LaTeX 公式 → Word 原生公式（可双击编辑）",
     "化学式 / 离子 → Word 真实上下标",
-    "题目三级分级：■ 大题 / ◆ 小题 / ▸ 小问",
-    "AI 客套话清除、空白压缩与分隔标号",
+    "题目分级：■ 大题 / ◆ 小题 / ▸ 小问",
+    "清除 AI 客套话、压缩空白与分隔标号",
     "Markdown 表格 / 列表 → Word 原生格式",
   ];
 
@@ -22,8 +24,34 @@ export function AboutPane() {
     <div className="flex flex-col gap-5">
       <header className="pane-head">
         <h2>关于</h2>
-        <p>本工具用于把 AI 对话里的作业文本整理成排版紧凑、可直接打印的 Word 文档。</p>
+        <p>把 AI 对话里的作业文本整理成排版紧凑、可直接打印的 Word 文档。</p>
       </header>
+
+      <section className="set-group">
+        <div className="set-group-label">品牌</div>
+        <div className="set-card">
+          <div className="set-row">
+            <div className="set-row-main flex items-center gap-3">
+              <BrandMark size={40} className="shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[15px] font-semibold leading-[1.2] text-[var(--text-1)]">
+                  版心
+                </div>
+                <div className="mono mt-0.5 text-[10px] tracking-[0.16em] text-[var(--text-3)]">
+                  BANXIN
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="set-row">
+            <div className="set-row-main">
+              <p className="text-[11.5px] leading-[1.75] text-[var(--text-2)]">
+                {"版心是印刷术语，指页面上正文实际占的那一块，四周的留白叫页边距。这个工具做的就是把它重新排好：去掉客套话、压紧行距、公式归位，一页放得下就不排两页。"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="set-group">
         <div className="set-group-label">应用信息</div>
@@ -42,7 +70,7 @@ export function AboutPane() {
       </section>
 
       <section className="set-group">
-        <div className="set-group-label">能力摘要</div>
+        <div className="set-group-label">主要功能</div>
         <div className="set-card">
           <div className="set-row items-start">
             <div className="set-row-main">

@@ -64,6 +64,29 @@
 
   /* —— 焦点环 —— */
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+
+  /* —— 字体 ——
+     选型原则：界面正文只有 10.5–13px，优先「小字号光学尺寸 + 大字怀 + 开中宫」。
+     1. 拉丁：Segoe UI Variable Text 是微软为 11–14px 界面文字做的光学尺寸；
+        苹果端 -apple-system 命中 SF Pro Text，Windows 会直接跳过它。
+     2. 中文：苹方 / 鸿蒙 / MiSans / 思源黑体 在 12px 附近的笔画分离度与
+        字怀空间都优于默认的微软雅黑，故排在其前面；雅黑仅作 Windows 兜底。
+     3. system-ui 必须放在中文字体之后：否则 Windows 会用系统 UI 字体的
+        中文链接（雅黑）提前接管汉字，前面列的中文字体全部失效。
+     4. 末尾 Helvetica Neue / Arial / sans-serif 覆盖精简系统与 Linux。 */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system,
+    BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Hiragino Sans GB", "Heiti SC", "Noto Sans CJK SC", system-ui,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* 等宽：优先各系统自带的现代等宽（Cascadia / SF Mono / Roboto Mono），
+     CJK 兜底给更纱黑体与 Noto 等宽 CJK，避免中英混排时行高跳动 */
+  --font-mono: "Cascadia Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas,
+    "Roboto Mono", "DejaVu Sans Mono", "Sarasa Mono SC", "Noto Sans Mono CJK SC",
+    ui-monospace, monospace;
+  /* 文档正文预览的字体栈按“所选字体 + 同类后备”动态生成，
+     见 src/lib/fonts.ts 的 resolveDocFontStack()，避免与 CSS 变量两处维护 */
 }
 
 .dark {
@@ -116,16 +139,34 @@
     height: 100%;
   }
 
+  html {
+    /* 关掉移动端（iOS / 部分安卓浏览器）的文字膨胀，保证双端同一字号 */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     margin: 0;
-    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
-      "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-family: var(--font-sans);
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--text-1);
     background: var(--app-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* 可变字体按字号自动挑选光学尺寸；固定字重下字形更贴合小字号 */
+    font-optical-sizing: auto;
+    font-kerning: normal;
+  }
+
+  /* 表单控件默认不继承字体，统一收口到全局字体栈 */
+  button,
+  input,
+  select,
+  textarea,
+  optgroup,
+  option {
+    font-family: inherit;
   }
 
   ::selection {
@@ -366,7 +407,7 @@
   }
 
   .mono {
-    font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1386,5 +1427,381 @@
   .cap-btn-done,
   .cap-card {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   移动端适配（≤ 767px）
+   - 桌面布局与交互完全不变，仅在窄屏切换：底部 Tab Bar + 单栏内容 + 全屏设置
+   - 触控目标 ≥ 40px；输入框 16px（低于 16px 时 iOS 聚焦会自动放大页面）
+   - 尺寸全部叠加 safe-area，适配刘海与手势条
+   - 这些规则位于所有 @layer 之外，因此优先于组件样式与 Tailwind 工具类
+   ========================================================================== */
+
+/* 标题栏：桌面显示「版心 文档排版」，窄屏只留「版心」 */
+
+@media (max-width: 767px) {
+  /* —— 窗口外壳 —— */
+  .win {
+    /* 100dvh 跟随地址栏收放，避免 iOS 底部被裁掉 */
+    height: 100dvh;
+  }
+
+  .titlebar {
+    height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0 14px;
+    gap: 8px;
+  }
+
+  .title-full {
+    display: none;
+  }
+
+  /* —— 侧栏 → 底部 Tab Bar —— */
+  .nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: 100%;
+    flex-direction: row;
+    gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-right: none;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  .nav-label {
+    display: none;
+  }
+
+  .nav-items {
+    flex-direction: row;
+    width: 100%;
+    gap: 0;
+  }
+
+  .nav-item {
+    flex: 1 1 0;
+    height: 58px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 2px;
+    border-radius: 0;
+    font-size: 10.5px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  /* 选中态从左侧竖条改为顶部横条，符合底部导航惯例 */
+  .nav-item[data-active="true"] {
+    background: transparent;
+  }
+
+  .nav-item[data-active="true"]::before {
+    left: 50%;
+    top: 0;
+    bottom: auto;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+  }
+
+  .nav-item[data-active="true"] svg {
+    color: var(--accent);
+  }
+
+  .nav-badge {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    margin: 0 0 0 6px;
+    height: 16px;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+    border-radius: 8px;
+  }
+
+  /* —— 内容区 —— */
+  .page {
+    padding: 14px 13px calc(96px + env(safe-area-inset-bottom));
+    max-width: 100%;
+  }
+
+  /* —— 状态栏：退成一条浮在 Tab Bar 上方的细提示 —— */
+  .statusbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(59px + env(safe-area-inset-bottom));
+    z-index: 45;
+    height: 26px;
+    padding: 0 13px;
+    font-size: 10.5px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+  }
+
+  /* 「UTF-8 · 纯本地离线运行」在手机上价值低，让给状态文字 */
+  .statusbar > span:last-child {
+    display: none;
+  }
+
+  /* —— 触控尺寸：按钮与输入框整体放大 —— */
+  .btn {
+    height: 42px;
+    padding: 0 15px;
+    font-size: 13.5px;
+    gap: 6px;
+  }
+
+  .btn-sm {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  .btn-lg {
+    height: 46px;
+    padding: 0 18px;
+    font-size: 14.5px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .field {
+    height: 42px;
+    padding: 0 12px;
+    /* 16px 是 iOS 不自动缩放页面的下限 */
+    font-size: 16px;
+  }
+
+  .page textarea,
+  .settings-pane textarea {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  .page-title {
+    font-size: 19px;
+    line-height: 26px;
+  }
+
+  .page-sub {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
+  .card {
+    border-radius: 14px;
+  }
+
+  /* 输入区已有多行 placeholder，浮层提示在窄屏会压在文字上 */
+  .quick-empty-hint {
+    display: none;
+  }
+
+  /* —— 设置窗口：全屏 + 顶部横向分类 —— */
+  .settings-scrim {
+    padding: 0;
+  }
+
+  .settings-window {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .settings-titlebar {
+    height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0 14px;
+  }
+
+  .settings-body {
+    flex-direction: column;
+  }
+
+  .settings-nav {
+    flex: none;
+    flex-direction: row;
+    width: 100%;
+    gap: 7px;
+    padding: 10px 12px;
+    scroll-snap-type: x proximity;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-item {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  .settings-nav-item[data-active="true"]::before {
+    display: none;
+  }
+
+  .set-nav-desc,
+  .set-nav-version {
+    display: none;
+  }
+
+  .settings-pane {
+    padding: 14px 13px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .settings-footer {
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding: 0 13px env(safe-area-inset-bottom);
+  }
+
+  .set-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .set-row-ctl {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  /* 字体下拉在窄屏占满整行，避免和标题抢宽度 */
+  .font-select {
+    width: 100%;
+  }
+
+  /* —— 截图裁切页 —— */
+  .cap-split {
+    flex-direction: column;
+  }
+
+  /* 手机上没有第三列空间，把预览改为卡片下方的横向缩略图条 */
+  .cap-aside {
+    display: flex;
+    position: static;
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  .cap-preview-scroll {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cap-page {
+    flex: 0 0 auto;
+  }
+
+  .cap-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cap-card-head {
+    height: 40px;
+    padding: 0 6px 0 12px;
+  }
+
+  .cap-stage {
+    height: 280px;
+  }
+}
+
+/* 触屏设备：没有真正的悬停，裁切手柄必须常显，否则无法发现左右可拖 */
+@media (hover: none) {
+  .cap-guide .cap-handle {
+    opacity: 1;
+  }
+
+  /* 把左右手柄的可点区域从 ±7px 放宽到 ±14px，拇指也能按住 */
+  .cap-guide::before {
+    left: -14px;
+    right: -14px;
+  }
+
+  /* 上下裁切线的热区加高 */
+  .cap-line::before {
+    top: -12px;
+    bottom: -12px;
+  }
+
+  .btn,
+  .icon-btn,
+  .nav-item,
+  .settings-nav-item,
+  .set-switch {
+    touch-action: manipulation;
+  }
+
+  /* 画布允许纵向滚动页面，只有红线本身拦截手势，避免整块区域滚不动 */
+  .cap-canvas-wrap {
+    touch-action: pan-y;
+  }
+
+  .cap-guide,
+  .cap-line {
+    touch-action: none;
+  }
+}
+
+
+/* 触屏设备通用：即便宽度够、仍走桌面布局，也把可点区域抬到拇指友好的下限 */
+@media (hover: none) and (pointer: coarse) {
+  .nav-item,
+  .settings-nav-item {
+    min-height: 44px;
+  }
+
+  .btn {
+    min-height: 38px;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+  }
+
+  .icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .field {
+    min-height: 38px;
   }
 }

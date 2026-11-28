@@ -2,6 +2,7 @@ import type { DragEvent } from "react";
 import { Check, Copy, Download, Eye, FolderOpen, Layers, Settings2, Trash2 } from "lucide-react";
 import { ProcessingConfig, TypographyTemplate } from "../types";
 import { CONFIG_OPTIONS } from "../constants";
+import { resolveDocFontStack } from "../lib/fonts";
 import { RichOptions } from "../lib/richText";
 import { FormattedText } from "./FormattedText";
 
@@ -13,6 +14,8 @@ interface QuickTabProps {
   richOptions: RichOptions;
   outputTitle: string;
   onOutputTitleChange: (v: string) => void;
+  showDocTitle: boolean;
+  onShowDocTitleChange: (v: boolean) => void;
   configs: ProcessingConfig;
   onToggleConfig: (key: keyof ProcessingConfig) => void;
   templates: TypographyTemplate[];
@@ -37,6 +40,8 @@ export function QuickTab({  dark,
   richOptions,
   outputTitle,
   onOutputTitleChange,
+  showDocTitle,
+  onShowDocTitleChange,
   configs,
   onToggleConfig,
   templates,
@@ -63,7 +68,7 @@ export function QuickTab({  dark,
     <div className="flex flex-col gap-5">
       {/* 页头 */}
       <header>
-        <h2 className="page-title">工作区</h2>
+        <h2 className="page-title">快速排版</h2>
       </header>
 
       {/* 输入 / 预览双栏：16px 栅格间距，两栏标题行同高 28px 保证基线对齐 */}
@@ -73,8 +78,8 @@ export function QuickTab({  dark,
         className="grid grid-cols-1 gap-4 lg:grid-cols-2"
       >
         {/* 左：原始输入 */}
-        <section className="flex h-[400px] flex-col gap-2">
-          <div className="flex h-7 items-center justify-between gap-3">
+        <section className="flex h-[330px] flex-col gap-2 sm:h-[400px]">
+          <div className="flex min-h-[30px] flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-baseline gap-2">
               <label className="truncate text-[12.5px] font-semibold text-[var(--text-1)]">原始文本输入</label>
               <span className="meta shrink-0">{rawText.length} 字</span>
@@ -89,7 +94,7 @@ export function QuickTab({  dark,
               </button>
               <label className="btn btn-sm btn-accent-subtle cursor-pointer">
                 <FolderOpen className="h-3 w-3" />
-                <span>导入文件...</span>
+                <span>导入文件…</span>
                 <input
                   type="file"
                   accept=".txt,.md"
@@ -110,26 +115,39 @@ export function QuickTab({  dark,
               id="raw-text-input"
               value={rawText}
               onChange={(e) => onRawTextChange(e.target.value)}
-              placeholder={"在此粘贴您从 AI 对话复制的带有 LaTeX 数学公式和乱码符号的作业回复内容...\n\n或者，您也可以直接把 TXT / MD 文档拖入此区域直接加载并处理！"}
+              placeholder={"粘贴从 AI 对话复制的作业内容，带 LaTeX 公式或乱码符号也可以。\n\n也可以把 TXT / MD 文件拖到这里。"}
               className="mono h-full w-full resize-none bg-transparent p-4 text-[12px] leading-[1.75] text-[var(--text-1)] outline-none placeholder:text-[var(--text-3)]"
             />
             {!rawText && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+              <div className="quick-empty-hint pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-6 text-center">
                 <Layers className="h-9 w-9 text-[var(--text-3)] opacity-40" />
-                <span className="text-[11.5px] font-medium text-[var(--text-3)]">拖拽 TXT/MD 作业文件至此或在此粘贴聊天文本</span>
+                <span className="text-[11.5px] font-medium text-[var(--text-3)]">拖入 TXT / MD，或在这里粘贴文本</span>
               </div>
             )}
           </div>
         </section>
 
         {/* 右：实时预览 */}
-        <section className="flex h-[400px] flex-col gap-2">
-          <div className="flex h-7 items-center justify-between gap-3">
+        <section className="flex h-[330px] flex-col gap-2 sm:h-[400px]">
+          <div className="flex min-h-[30px] flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-baseline gap-2">
               <label className="truncate text-[12.5px] font-semibold text-[var(--text-1)]">排版效果实时预览</label>
               <span className="meta shrink-0">{processedText.length} 字</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              {/* 与「设置 → 排版标准」里的「正文主标题」是同一个开关；放在导出按钮旁边，导出前一眼能看到 */}
+              <label
+                className="mr-1 flex cursor-pointer select-none items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] text-[var(--text-3)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--text-2)]"
+                title="勾选时导出的 Word 在正文前加一行居中标题（内容即输出文件名）；取消后整篇不再出现标题，文件名照旧。"
+              >
+                <input
+                  id="show-doc-title"
+                  type="checkbox"
+                  checked={showDocTitle}
+                  onChange={(e) => onShowDocTitleChange(e.target.checked)}
+                />
+                <span>首行主标题</span>
+              </label>
               <button
                 onClick={onCopy}
                 disabled={!processedText}
@@ -144,7 +162,7 @@ export function QuickTab({  dark,
                 className="btn btn-sm btn-accent-subtle"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>导出为 Word (.docx)</span>
+                <span>导出 Word（.docx）</span>
               </button>
             </div>
           </div>
@@ -156,7 +174,7 @@ export function QuickTab({  dark,
             <div
               className="paper relative mx-auto min-h-[300px] w-full max-w-[520px] self-start"
               style={{
-                fontFamily: `${customFont}, "SimSun", "Microsoft YaHei", sans-serif`,
+                fontFamily: resolveDocFontStack(customFont),
                 fontSize: `${customFontSize}pt`,
                 lineHeight: `${customLineSpacing}`,
                 padding: `${customMargins * 72}px`,
@@ -164,17 +182,19 @@ export function QuickTab({  dark,
             >
               {processedText ? (
                 <div className="flex flex-col gap-3">
-                  <div className="mb-4 border-b border-[var(--paper-border)] pb-2.5 text-center text-[1.15em] font-bold text-[var(--text-1)]">
-                    {outputTitle}
-                  </div>
+                  {showDocTitle && (
+                    <div className="mb-4 border-b border-[var(--paper-border)] pb-2.5 text-center text-[1.15em] font-bold text-[var(--text-1)]">
+                      {outputTitle}
+                    </div>
+                  )}
                   <FormattedText text={processedText} dark={dark} options={richOptions} />
                 </div>
               ) : (
                 <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-2 p-6 text-center">
                   <Eye className="h-7 w-7 text-[var(--text-3)]" />
-                  <span className="text-[11.5px] text-[var(--text-3)]">实时处理效果预览区域</span>
+                  <span className="text-[11.5px] text-[var(--text-3)]">排版预览</span>
                   <p className="max-w-[280px] text-[10.5px] leading-[1.6] text-[var(--text-3)]">
-                    选择左侧粘贴或上传内容，您即可在此实时查看优化页间距、公式标准化以及清除乱码后的排版情况。
+                    在左侧粘贴或导入内容，这里同步显示处理后的页面。
                   </p>
                 </div>
               )}
@@ -189,7 +209,7 @@ export function QuickTab({  dark,
       {/* 模板选择 + 开关：卡片内 20px 内边距、24px 分栏槽 */}
       <section className="card grid grid-cols-1 gap-6 p-5 md:grid-cols-3">
         <div className="flex flex-col gap-2.5">
-          <span className="text-[12px] font-semibold text-[var(--text-2)]">排版标准配置模板</span>
+          <span className="text-[12px] font-semibold text-[var(--text-2)]">排版模板</span>
           <div className="flex flex-1 flex-col gap-1.5">
             {templates.map((tpl) => {
               const selected = selectedTemplateId === tpl.id;
@@ -222,7 +242,7 @@ export function QuickTab({  dark,
 
         <div className="flex flex-col gap-2.5 md:col-span-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[var(--text-2)]">精细处理选项功能开关</span>
+            <span className="text-[12px] font-semibold text-[var(--text-2)]">处理选项</span>
             <button
               type="button"
               onClick={onOpenWorkflowSettings}
@@ -257,17 +277,19 @@ export function QuickTab({  dark,
 
       {/* 底部操作栏 */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-        <div className="flex w-full max-w-[360px] items-center gap-2">
-          <span className="shrink-0 text-[11.5px] font-medium text-[var(--text-2)]">输出文件名:</span>
-          <input
-            id="filename-config-input"
-            type="text"
-            value={outputTitle}
-            onChange={(e) => onOutputTitleChange(e.target.value)}
-            className="field"
-            placeholder="导出文档的名称"
-          />
-          <span className="mono shrink-0 text-[11px] text-[var(--text-3)]">.docx</span>
+        <div className="flex w-full max-w-[400px] flex-col gap-1.5">
+          <div className="flex w-full items-center gap-2">
+            <span className="shrink-0 text-[11.5px] font-medium text-[var(--text-2)]">输出文件名</span>
+            <input
+              id="filename-config-input"
+              type="text"
+              value={outputTitle}
+              onChange={(e) => onOutputTitleChange(e.target.value)}
+              className="field"
+              placeholder="导出文档的名称"
+            />
+            <span className="mono shrink-0 text-[11px] text-[var(--text-3)]">.docx</span>
+          </div>
         </div>
 
         <button
@@ -277,7 +299,7 @@ export function QuickTab({  dark,
           className="btn btn-accent btn-lg"
         >
           <Download className="h-4 w-4" />
-          <span>一键转换并压缩下载</span>
+          <span>转换并导出 Word</span>
         </button>
       </div>
     </div>

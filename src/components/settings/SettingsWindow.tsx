@@ -1,7 +1,8 @@
 import { useEffect, useRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { FileText, Info, Layout, Palette, SlidersHorizontal, X } from "lucide-react";
+import { Info, Layout, Palette, SlidersHorizontal, X } from "lucide-react";
 import { ProcessingConfig, TypographyTemplate } from "../../types";
 import { ThemeMode } from "../../types";
+import { BrandMark } from "../BrandMark";
 import { TypographyPane } from "./TypographyPane";
 import { WorkflowPane } from "./WorkflowPane";
 import { GeneralPane } from "./GeneralPane";
@@ -38,6 +39,8 @@ export interface SettingsWindowProps {
   onCustomParagraphBeforeChange: (v: number) => void;
   onCustomParagraphAfterChange: (v: number) => void;
   onCustomMarginsChange: (v: number) => void;
+  showDocTitle: boolean;
+  onShowDocTitleChange: (v: boolean) => void;
   onSaveTemplate: (e: FormEvent) => void;
   onResetTemplates: () => void;
 
@@ -126,16 +129,11 @@ export function SettingsWindow(props: SettingsWindowProps) {
       >
         {/* 标题栏：只保留真实可用的关闭按钮，不做假的最小化/最大化 */}
         <header className="settings-titlebar">
-          <div
-            className="grid h-5 w-5 shrink-0 place-items-center rounded-[5px] text-white"
-            style={{ background: "linear-gradient(140deg, #2f8fdd 0%, #0f6cbd 100%)" }}
-          >
-            <FileText className="h-3 w-3" />
-          </div>
+          <BrandMark size={20} className="shrink-0" />
           <span id="settings-title" className="text-[12.5px] font-semibold text-[var(--text-1)]">
             设置
           </span>
-          <span className="meta hidden sm:inline">文档压缩标准化与打印排版工具</span>
+          <span className="meta hidden sm:inline">版心 · 文档排版</span>
           <button onClick={onClose} className="icon-btn ml-auto" title="关闭设置（Esc）" aria-label="关闭设置">
             <X className="h-4 w-4" />
           </button>
@@ -170,7 +168,7 @@ export function SettingsWindow(props: SettingsWindowProps) {
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="flex min-w-0 flex-col items-start leading-tight">
                     <span className="truncate">{item.name}</span>
-                    <span className="truncate text-[10.5px] font-normal text-[var(--text-3)]">
+                    <span className="set-nav-desc truncate text-[10.5px] font-normal text-[var(--text-3)]">
                       {item.desc}
                     </span>
                   </span>
@@ -178,8 +176,10 @@ export function SettingsWindow(props: SettingsWindowProps) {
               );
             })}
 
-            <div className="mt-auto px-2 pb-1 text-[10.5px] leading-relaxed text-[var(--text-3)]">
-              版本 2.0.0 · 本地离线
+            <div className="set-nav-version mt-auto px-2 pb-1 text-[10.5px] leading-relaxed text-[var(--text-3)]">
+              版本 2.1.0
+              <br />
+              构建 {__BUILD_STAMP__}
             </div>
           </nav>
 
@@ -201,6 +201,8 @@ export function SettingsWindow(props: SettingsWindowProps) {
                   onCustomParagraphBeforeChange={props.onCustomParagraphBeforeChange}
                   onCustomParagraphAfterChange={props.onCustomParagraphAfterChange}
                   onCustomMarginsChange={props.onCustomMarginsChange}
+                  showDocTitle={props.showDocTitle}
+                  onShowDocTitleChange={props.onShowDocTitleChange}
                   onSaveTemplate={props.onSaveTemplate}
                   onResetTemplates={props.onResetTemplates}
                   setStatus={setStatus}

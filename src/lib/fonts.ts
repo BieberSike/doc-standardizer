@@ -1,3 +1,45 @@
+/**
+ * 文档预览的字体栈：所选字体只在「本机装了」时才生效，
+ * 因此按字体类别补一层同类后备（衬线 → 宋/明体系，无衬线 → 黑体体系），
+ * 让 macOS / Android / iOS 上也能预览到接近导出 Word 的字形气质。
+ * 注意：这里只影响屏幕预览，导出 docx 写入的仍是原始字体名。
+ */
+const SERIF_DOC_FONTS =
+  /simsun|song|fangsong|kaiti|times|georgia|cambria|garamond|serif|宋|仿宋|楷|隶|行楷|新魏|华文|方正小标宋/i;
+
+const DOC_SERIF_FALLBACK = [
+  "Songti SC",
+  "Noto Serif SC",
+  "Noto Serif CJK SC",
+  "Source Han Serif SC",
+  "STSong",
+  "SimSun",
+  "Times New Roman",
+  "serif",
+];
+
+const DOC_SANS_FALLBACK = [
+  "PingFang SC",
+  "HarmonyOS Sans SC",
+  "MiSans",
+  "Microsoft YaHei UI",
+  "Microsoft YaHei",
+  "Noto Sans SC",
+  "Hiragino Sans GB",
+  "Heiti SC",
+  "Arial",
+  "sans-serif",
+];
+
+export function resolveDocFontStack(font: string): string {
+  const name = font.replace(/["\\]/g, "").trim();
+  const generic = name && !SERIF_DOC_FONTS.test(name) ? DOC_SANS_FALLBACK : DOC_SERIF_FALLBACK;
+  // 所选字体本身已在后备列表中时去重，避免字体栈里出现两遍同名项
+  const rest = generic.filter((f) => f.toLowerCase() !== name.toLowerCase());
+  const stack = rest.map((f) => (/^[a-z-]+$/i.test(f) ? f : `"${f}"`));
+  return [...(name ? [`"${name}"`] : []), ...stack].join(", ");
+}
+
 /** Canvas 测量的本地字体探测（无需权限、快速） */
 export function runCanvasFontScan(): string[] {
   const detected: string[] = [];
@@ -44,7 +86,7 @@ export async function scanLocalFonts(): Promise<{ fonts: string[]; message: stri
   if (!("queryLocalFonts" in window)) {
     return {
       fonts: canvasFonts,
-      message: `扫描完成（浏览器无感检测模式），定位到 ${canvasFonts.length} 种可用字体`,
+      message: `扫描完成（当前浏览器不支持读取字体列表），检测到 ${canvasFonts.length} 种可用字体`,
     };
   }
 
@@ -57,11 +99,11 @@ export async function scanLocalFonts(): Promise<{ fonts: string[]; message: stri
     if (sorted.length > 0) {
       return {
         fonts: Array.from(new Set([...canvasFonts, ...sorted])),
-        message: `扫描完成，识别到本机 ${sorted.length} 种系统字体`,
+        message: `扫描完成，本机共 ${sorted.length} 种字体`,
       };
     }
-    return { fonts: canvasFonts, message: `扫描完成，捕获到 ${canvasFonts.length} 种主流字体` };
+    return { fonts: canvasFonts, message: `扫描完成，检测到 ${canvasFonts.length} 种常见字体` };
   } catch {
-    return { fonts: canvasFonts, message: `扫描完成（安全沙盒模式），匹配到 ${canvasFonts.length} 种字体` };
+    return { fonts: canvasFonts, message: `未能读取字体列表，已检测到 ${canvasFonts.length} 种常见字体` };
   }
 }

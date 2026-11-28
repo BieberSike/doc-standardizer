@@ -171,7 +171,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
       setItems((prev) =>
         prev.map((it) => ({ ...it, crop: detectCropBox(it.canvas, threshold, avoidButton, trimSides) }))
       );
-      onStatus(`已按新的识别参数重新处理 ${total} 张截图`);
+      onStatus(`已按新参数重新识别 ${total} 张截图`);
     }, 220);
     return () => window.clearTimeout(timer);
   }, [threshold, avoidButton, trimSides, template, onStatus]);
@@ -209,10 +209,10 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
   const addFiles = async (files: File[]) => {
     const images = files.filter((f) => f.type.startsWith("image/"));
     if (images.length === 0) {
-      onStatus("没有可用的图片文件（支持 PNG / JPG / WebP）");
+      onStatus("没有可导入的图片（支持 PNG / JPG / WebP）");
       return;
     }
-    setBusy(`正在读取 ${images.length} 张图片...`);
+    setBusy(`正在读取 ${images.length} 张图片…`);
     const loaded: CaptureItem[] = [];
     for (const file of images) {
       try {
@@ -233,7 +233,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
       return;
     }
 
-    setBusy(`正在识别 ${loaded.length} 张截图的页面边界...`);
+    setBusy(`正在识别 ${loaded.length} 张截图的页面边界…`);
     // 让忙碌提示先渲染一帧，避免大图计算期间界面“卡住无反馈”
     await new Promise((resolve) => window.setTimeout(resolve, 20));
 
@@ -247,7 +247,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
       [...prev, ...cropped].sort((a, b) => a.timestamp.localeCompare(b.timestamp, undefined, { numeric: true }))
     );
     setBusy(null);
-    onStatus(`已导入 ${cropped.length} 张截图，可直接拖动红线微调或导出`);
+    onStatus(`已导入 ${cropped.length} 张，拖动红线可微调`);
   };
 
   const handleDrop = (e: DragEvent) => {
@@ -259,7 +259,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
 
   const recropAll = async () => {
     if (itemsRef.current.length === 0) return;
-    setBusy("正在重新识别页面边界...");
+    setBusy("正在重新识别页面边界…");
     await new Promise((resolve) => window.setTimeout(resolve, 20));
     setItems((prev) =>
       prev.map((it) => ({
@@ -305,7 +305,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
     try {
       const blob = await canvasToBlob(cropToCanvas(item.canvas, item.crop), "image/png");
       downloadBlob(blob, `${baseName(item.name)}_cropped.png`);
-      onStatus(`已下载单张：${baseName(item.name)}_cropped.png`);
+      onStatus(`已保存 ${baseName(item.name)}_cropped.png`);
       showFlash("单张图片已保存", "one");
     } catch (err) {
       onStatus(`下载失败：${(err as Error).message}`);
@@ -314,12 +314,12 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
 
   const handleExportZip = async () => {
     if (items.length === 0) return;
-    setBusy("正在打包 ZIP...");
+    setBusy("正在打包 ZIP…");
     try {
       const entries = [];
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        setBusy(`正在打包第 ${i + 1}/${items.length} 张...`);
+        setBusy(`正在打包第 ${i + 1}/${items.length} 张…`);
         const blob = await canvasToBlob(cropToCanvas(item.canvas, item.crop), "image/png");
         entries.push({
           name: `${String(i + 1).padStart(3, "0")}_${baseName(item.name)}_cropped.png`,
@@ -339,12 +339,12 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
   const handleExportPdf = async () => {
     if (items.length === 0) return;
     const paperLabel = PAPER_SIZES[paper].label;
-    setBusy("正在生成 PDF...");
+    setBusy("正在生成 PDF…");
     try {
       const pages = [];
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        setBusy(`正在生成 PDF 第 ${i + 1}/${items.length} 页...`);
+        setBusy(`正在生成 PDF 第 ${i + 1}/${items.length} 页…`);
         const canvas = cropToCanvas(item.canvas, item.crop);
         const blob = await canvasToBlob(canvas, "image/jpeg", 0.92);
         pages.push({ data: await blobToBytes(blob), width: canvas.width, height: canvas.height });
@@ -483,7 +483,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
         <div>
           <h2 className="page-title">截图裁切排版</h2>
           <p className="page-sub">
-            把手机或网页长截图拖进来，自动切掉顶部状态栏、底部黑边与蓝色悬浮按钮，再按所选纸张一键导出图片或 PDF。
+            把手机或网页长截图拖进来，自动切掉顶部状态栏、底部黑边与蓝色悬浮按钮，再按所选纸张导出图片或 PDF。
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -522,8 +522,8 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
             <div>
               <div className="text-[12.5px] font-semibold text-[var(--text-1)]">模板学习（可选）</div>
               <p className="mt-1 max-w-[640px] text-[11.5px] leading-[1.6] text-[var(--text-3)]">
-                固定设备截图时，给一张原图和它对应的已裁切样本，程序按像素特征反推裁剪位置（上下左右都能学），
-                之后所有截图沿用同一套比例，比自动识别更稳。样本被缩放导出过也能识别。
+                同一台设备的截图，给一张原图和对应的已裁切样本，程序会按像素特征反推四条边的位置，
+                之后所有截图沿用这个比例，比自动识别更稳；样本被缩放过也能认出来。
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -635,7 +635,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
               disabled={templateLocked}
               onChange={(e) => setAvoidButton(e.target.checked)}
             />
-            避让底部蓝钮
+            避开底部按钮
           </label>
 
           <label
@@ -721,7 +721,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
         </section>
       )}
 
-      <div className="flex items-start gap-4">
+      <div className="cap-split flex items-start gap-4">
         <div className="min-w-0 flex-1">
           {totalPages === 0 ? (
             <div
@@ -744,7 +744,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
               </div>
               <div className="flex flex-wrap justify-center gap-1.5">
                 <span className="chip chip-neutral">四边都能裁</span>
-                <span className="chip chip-neutral">避让底部蓝钮</span>
+                <span className="chip chip-neutral">避开底部按钮</span>
                 <span className="chip chip-neutral">A4 / A5 / A3 / Letter</span>
               </div>
               <p className="max-w-[440px] text-[11px] leading-[1.7] text-[var(--text-3)]">
@@ -947,7 +947,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
         </div>
 
         {totalPages > 0 && (
-          <aside className="sticky top-0 hidden w-[240px] shrink-0 flex-col gap-2 xl:flex">
+          <aside className="cap-aside sticky top-0 hidden w-[240px] shrink-0 flex-col gap-2 xl:flex">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-semibold text-[var(--text-2)]">
                 {paperMeta.label} 实时预览
@@ -1045,17 +1045,17 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
               <>
                 <Check className="h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
                 <span className="truncate">
-                  {`${totalPages} 张截图 · ${templateLocked ? "模板锁定" : "智能边界识别"} · ${paperMeta.label} · 单页裁切已实时同步`}
+                  {`${totalPages} 张截图 · ${templateLocked ? "模板锁定" : "自动识别"} · ${paperMeta.label} · 裁切实时生效`}
                 </span>
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <button
               type="button"
               onClick={() => void handleExportZip()}
               disabled={!!busy}
-              className={`btn btn-neutral ${flash?.kind === "zip" ? "cap-btn-done" : ""}`}
+              className={`btn btn-neutral w-full sm:w-auto ${flash?.kind === "zip" ? "cap-btn-done" : ""}`}
             >
               <Archive className="h-4 w-4" />
               打包 ZIP
@@ -1064,7 +1064,7 @@ export function CaptureTab({ onStatus }: CaptureTabProps) {
               type="button"
               onClick={() => void handleExportPdf()}
               disabled={!!busy}
-              className={`btn btn-accent btn-lg ${flash?.kind === "pdf" ? "cap-btn-done" : ""}`}
+              className={`btn btn-accent btn-lg w-full sm:w-auto ${flash?.kind === "pdf" ? "cap-btn-done" : ""}`}
             >
               <FileDown className="h-4 w-4" />
               导出 PDF（{paperMeta.label}）

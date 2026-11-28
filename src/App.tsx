@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Crop, FileText, Layers, Moon, Settings, Sparkles, Sun } from "lucide-react";
+import { Crop, Layers, Moon, Settings, Sparkles, Sun } from "lucide-react";
 import { BatchFile, ProcessingConfig, ThemeMode, TypographyTemplate } from "./types";
+import { BrandMark } from "./components/BrandMark";
 import { DEFAULT_TEMPLATES } from "./constants";
 import { processTextOffline } from "./lib/textProcessing";
 import { downloadBlob, generateWordDocument } from "./lib/docx";
@@ -11,8 +12,8 @@ import { CaptureTab } from "./components/CaptureTab";
 import { SettingsWindow, type SettingsSection } from "./components/settings/SettingsWindow";
 
 const NAV_ITEMS = [
-  { id: "quick", name: "快速排版工作区", icon: Sparkles },
-  { id: "batch", name: "批量文件排版", icon: Layers },
+  { id: "quick", name: "快速排版", icon: Sparkles },
+  { id: "batch", name: "批量排版", icon: Layers },
   { id: "capture", name: "截图裁切排版", icon: Crop },
   { id: "settings", name: "设置", icon: Settings },
 ];
@@ -32,7 +33,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("quick");
   const [statusBarMsg, setStatusBarMsg] = useState("就绪");
 
-  // 设置窗口（核心功能菜单的「设置」入口）
+  // 设置窗口（左侧「设置」入口）
   const [settingsOpen, setSettingsOpen] = useState(() => readInitialHash().open);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>(() => readInitialHash().section);
 
@@ -102,6 +103,15 @@ export default function App() {
 
   const activeTemplate = templates.find((t) => t.id === selectedTemplateId) || templates[0];
 
+  // 导出时是否在正文首行插入主标题（默认开启，与旧版本行为一致）
+  const [showDocTitle, setShowDocTitle] = useState(
+    () => localStorage.getItem("doc_show_title") !== "0"
+  );
+  const handleShowDocTitleChange = (v: boolean) => {
+    setShowDocTitle(v);
+    localStorage.setItem("doc_show_title", v ? "1" : "0");
+  };
+
   // 公式/化学式转换选项（预览与导出共用同一套解析）
   const richOptions: RichOptions = {
     math: configs.convertMathFormulas,
@@ -129,7 +139,7 @@ export default function App() {
   // 快速处理
   const [rawText, setRawText] = useState("");
   const [processedText, setProcessedText] = useState("");
-  const [outputTitle, setOutputTitle] = useState("未命名标准化文档");
+  const [outputTitle, setOutputTitle] = useState("未命名文档");
   const [copied, setCopied] = useState(false);
 
   // 防抖实时处理，避免长文本逐字输入时卡顿
@@ -167,7 +177,7 @@ export default function App() {
       const text = await readFileAsText(files[0]);
       setRawText(text);
       setActiveTab("quick");
-      setStatusBarMsg(`已成功加载文件: ${files[0].name}`);
+      setStatusBarMsg(`已加载 ${files[0].name}`);
       return;
     }
 
@@ -182,7 +192,7 @@ export default function App() {
     }));
     setBatchQueue((prev) => [...prev, ...newItems]);
     setActiveTab("batch");
-    setStatusBarMsg(`已将 ${files.length} 个文件导入批量队列`);
+    setStatusBarMsg(`已导入 ${files.length} 个文件到批量队列`);
 
     for (let i = 0; i < files.length; i++) {
       const content = await readFileAsText(files[i]);
@@ -196,7 +206,7 @@ export default function App() {
   // ---------- 批量处理 ----------
   const runBatchProcessing = () => {
     if (batchQueue.length === 0) return;
-    setStatusBarMsg("正在批量排版处理文档队列...");
+    setStatusBarMsg("正在批量排版…");
 
     setBatchQueue((prev) =>
       prev.map((item) => {
@@ -215,20 +225,20 @@ export default function App() {
       })
     );
 
-    setStatusBarMsg("批量任务全部完成！可以直接一键导出全部成果。");
+    setStatusBarMsg("批量排版完成，可逐个下载或全部导出");
   };
 
   // ---------- 导出 ----------
   const handleExportWord = async (titleToUse: string, textToUse: string) => {
     if (!textToUse.trim()) {
-      setStatusBarMsg("内容为空，无法导出文件");
+      setStatusBarMsg("没有可导出的内容");
       return;
     }
-    setStatusBarMsg("正在生成 Word 文档...");
+    setStatusBarMsg("正在生成 Word…");
     try {
-      const blob = await generateWordDocument(textToUse, titleToUse, activeTemplate, richOptions);
+      const blob = await generateWordDocument(textToUse, titleToUse, activeTemplate, richOptions, showDocTitle);
       downloadBlob(blob, `${titleToUse}.docx`);
-      setStatusBarMsg(`已导出 ${titleToUse}.docx（通过浏览器下载保存）`);
+      setStatusBarMsg(`已导出 ${titleToUse}.docx，文件在浏览器下载中`);
     } catch (err) {
       console.error(err);
       setStatusBarMsg(`导出失败：${(err as Error).message}`);
@@ -238,13 +248,19 @@ export default function App() {
   const handleExportAllBatch = async () => {
     const completed = batchQueue.filter((f) => f.status === "completed");
     if (completed.length === 0) {
-      setStatusBarMsg("队列中没有处理成功的文档可供下载");
+      setStatusBarMsg("队列里还没有排版完成的文件");
       return;
     }
-    setStatusBarMsg(`正在导出 ${completed.length} 份文件...`);
+    setStatusBarMsg(`正在导出 ${completed.length} 份文件…`);
     for (const file of completed) {
       try {
-        const blob = await generateWordDocument(file.processedContent, file.detectedTitle, activeTemplate, richOptions);
+        const blob = await generateWordDocument(
+          file.processedContent,
+          file.detectedTitle,
+          activeTemplate,
+          richOptions,
+          showDocTitle
+        );
         downloadBlob(blob, `${file.detectedTitle}.docx`);
         // 浏览器连续下载需要间隔，避免被拦截
         await new Promise((r) => setTimeout(r, 300));
@@ -252,7 +268,7 @@ export default function App() {
         console.error(err);
       }
     }
-    setStatusBarMsg(`已全部导出 ${completed.length} 份文件（若浏览器拦截多个下载，请允许）`);
+    setStatusBarMsg(`已导出 ${completed.length} 份文件；若浏览器拦截多文件下载，请允许`);
   };
 
   const handleCopyToClipboard = () => {
@@ -260,7 +276,7 @@ export default function App() {
     // 复制时压平为 Unicode 上下标，粘贴到其它编辑器也能读
     navigator.clipboard.writeText(flattenRichText(processedText, richOptions));
     setCopied(true);
-    setStatusBarMsg("已复制排版优化后的文本到剪贴板（公式/上下标已转为 Unicode）");
+    setStatusBarMsg("已复制到剪贴板（公式与上下标已转为 Unicode）");
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -298,19 +314,21 @@ export default function App() {
     };
     setTemplates((prev) => [...prev, newTemplate]);
     setSelectedTemplateId(newTemplate.id);
-    setStatusBarMsg("已创建并切换至新的自定义排版模版");
+    setStatusBarMsg("已保存为自定义模板并切换过去");
   };
 
   const handleResetTemplates = () => {
     setTemplates(DEFAULT_TEMPLATES);
     setSelectedTemplateId("compact");
-    setStatusBarMsg("已成功重置系统排版模板为出厂配置");
+    setStatusBarMsg("已恢复三套内置模板");
   };
 
   /** 清除本机保存的主题与自定义模板（浏览器 localStorage），随后刷新 */
   const handleResetLocalData = () => {
-    ["doc_theme_mode", "doc_theme", "doc_templates"].forEach((key) => localStorage.removeItem(key));
-    setStatusBarMsg("已清除本地设置，页面即将刷新...");
+    ["doc_theme_mode", "doc_theme", "doc_templates", "doc_show_title"].forEach((key) =>
+      localStorage.removeItem(key)
+    );
+    setStatusBarMsg("已清除本地设置，正在刷新…");
     window.setTimeout(() => window.location.reload(), 400);
   };
 
@@ -331,15 +349,12 @@ export default function App() {
       {/* 标题栏（Fluent 亚克力质感） */}
       <header className="titlebar">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-[6px] text-white shadow-sm"
-            style={{ background: "linear-gradient(140deg, #2f8fdd 0%, #0f6cbd 100%)" }}
-          >
-            <FileText className="h-3.5 w-3.5" />
-          </div>
-          <span className="truncate text-[12.5px] font-semibold text-[var(--text-1)]">
-            文档压缩标准化与打印排版工具
+          <BrandMark size={24} className="shrink-0" />
+          {/* 品牌名常显；桌面再补一句用途，窄屏只留「版心」，避免标题栏被挤断 */}
+          <span className="brand-name shrink-0 text-[13px] font-semibold tracking-[0.02em] text-[var(--text-1)]">
+            版心
           </span>
+          <span className="title-full truncate text-[11.5px] text-[var(--text-3)]">文档排版</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -347,7 +362,7 @@ export default function App() {
             <div className="chip chip-success hidden h-6 gap-1.5 px-2.5 md:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)] animate-pulse"></span>
               <span>
-                预计节省纸张: <strong className="font-semibold">{savedPagesCount} 张 (省 {savedPercentage}%)</strong> 🌿
+                预计省纸 <strong className="font-semibold">{savedPagesCount} 张（{savedPercentage}%）</strong>
               </span>
             </div>
           )}
@@ -355,7 +370,7 @@ export default function App() {
           <button
             onClick={() => setThemeMode(isDarkMode ? "light" : "dark")}
             className="icon-btn"
-            title={isDarkMode ? "切换到日间明亮模式" : "切换到护眼暗黑模式"}
+            title={isDarkMode ? "切换到浅色主题" : "切换到深色主题"}
           >
             {isDarkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -366,8 +381,8 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         {/* 侧边导航 */}
         <nav className="nav">
-          <div className="nav-label">核心功能菜单</div>
-          <div className="flex flex-col gap-0.5">
+          <div className="nav-label">功能</div>
+          <div className="nav-items flex flex-col gap-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isSettings = item.id === "settings";
@@ -387,7 +402,7 @@ export default function App() {
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="truncate">{item.name}</span>
                   {item.id === "batch" && batchQueue.length > 0 && (
-                    <span className="chip chip-accent mono ml-auto px-1.5">
+                    <span className="chip chip-accent mono nav-badge ml-auto px-1.5">
                       {batchQueue.length}
                     </span>
                   )}
@@ -399,7 +414,7 @@ export default function App() {
 
         {/* 工作区：统一 24px 外边距 + 1180px 内容最大宽度，保证超宽屏不散 */}
         <main className="content">
-          <div className="mx-auto w-full max-w-[1180px] px-6 py-6">
+          <div className="page mx-auto w-full max-w-[1180px] px-6 py-6">
             <div key={activeTab} className="tab-enter">
               {activeTab === "quick" && (
                 <QuickTab
@@ -410,6 +425,8 @@ export default function App() {
                   richOptions={richOptions}
                   outputTitle={outputTitle}
                   onOutputTitleChange={setOutputTitle}
+                  showDocTitle={showDocTitle}
+                  onShowDocTitleChange={handleShowDocTitleChange}
                   configs={configs}
                   onToggleConfig={handleToggleConfig}
                   templates={templates}
@@ -436,7 +453,7 @@ export default function App() {
                   onExportAll={handleExportAllBatch}
                   onExportOne={handleExportWord}
                   onRemove={(id) => setBatchQueue((prev) => prev.filter((it) => it.id !== id))}
-                  onClear={() => { setBatchQueue([]); setStatusBarMsg("已清空批量作业处理队列"); }}
+                  onClear={() => { setBatchQueue([]); setStatusBarMsg("已清空批量队列"); }}
                 />
               )}
               {activeTab === "capture" && <CaptureTab onStatus={setStatusBarMsg} />}
@@ -475,6 +492,8 @@ export default function App() {
         onCustomParagraphBeforeChange={setCustomParagraphBefore}
         onCustomParagraphAfterChange={setCustomParagraphAfter}
         onCustomMarginsChange={setCustomMargins}
+        showDocTitle={showDocTitle}
+        onShowDocTitleChange={handleShowDocTitleChange}
         onSaveTemplate={handleSaveCustomTemplate}
         onResetTemplates={handleResetTemplates}
         configs={configs}
